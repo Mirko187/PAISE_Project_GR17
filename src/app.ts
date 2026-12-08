@@ -6,6 +6,7 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { auth, config, db, sendMail } from "./config.ts";
 import * as domain from "./domain.ts";
 import { rateTask, sortTasks } from "./priority.ts";
+import { defaultRoom, findRoom, rooms, type RoomId } from "./rooms.ts";
 
 type User = typeof auth.$Infer.Session.user;
 const views = fileURLToPath(new URL("../views/", import.meta.url));
@@ -19,8 +20,20 @@ const emailAddress = (value: unknown) => text(value).trim().toLowerCase();
 const emailValid = (email: string) => email.length <= 254 &&
   /^[a-z0-9][a-z0-9._%+'-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email);
 
+function taskStatus(value: unknown) {
+  return value === "ALL" || value === "DONE" ? value : "OPEN";
+}
+
+function listLink(path: string, status: string, assignee: string, room?: RoomId) {
+  const query = new URLSearchParams();
+  if (status !== "OPEN") query.set("status", status);
+  if (assignee) query.set("assignee", assignee);
+  if (room) query.set("room", room);
+  return query.size ? `${path}?${query}` : path;
+}
+
 function page(res: Response, view: string, title: string, data: object = {}) {
-  res.render("layout", { view, title, dateLabel, ...data });
+  res.render("layout", { view, title, dateLabel, rooms, findRoom, ...data });
 }
 
 function signedIn(res: Response): User {
@@ -40,11 +53,12 @@ function requiredText(value: unknown, label: string, max: number) {
   return input;
 }
 
-function taskForm(body: Record<string, unknown> = {}) {
+function taskForm(body: Record<string, unknown> = {}, fallbackRoom: RoomId = defaultRoom) {
   return {
     title: text(body.title), description: text(body.description), due_date: text(body.due_date),
     effort_minutes: text(body.effort_minutes), exertion: text(body.exertion) || "1",
     urgent: body.urgent === "on", important: body.important === "on",
+    room: body.room === undefined ? fallbackRoom : text(body.room),
   };
 }
 
@@ -62,7 +76,9 @@ function taskInput(form: ReturnType<typeof taskForm>): domain.TaskInput {
       !Number.isFinite(Date.parse(due)) || new Date(due).toISOString().slice(0, 10) !== due)) {
     throw new domain.Problem(400, "Gib ein gültiges Fälligkeitsdatum an.");
   }
-  return { title, description: form.description.trim(), dueDate: due || null, minutes, exertion,
+  const room = findRoom(form.room);
+  if (!room) throw new domain.Problem(400, "Wähle einen gültigen Raum.");
+  return { title, description: form.description.trim(), dueDate: due || null, minutes, exertion, room: room.id,
     urgent: form.urgent, important: form.important };
 }
 
@@ -249,31 +265,45 @@ export function createApp() {
     const house = personal ? await domain.membership(user.id) :
       await domain.requireMembership(routeParam(req), user.id);
     if (!house) { res.redirect("/"); return; }
-    const status = ["ALL", "DONE"].includes(text(req.query.status)) ? text(req.query.status) : "OPEN";
+    const status = taskStatus(req.query.status);
     const people = personal ? [] : await domain.members(house.id);
     const selected = text(req.query.assignee);
     const assignee = selected === "*" || people.some(person => person.id === selected) ? selected : "";
-    const tasks = sortTasks(await domain.listTasks(house.id, status, personal ? user.id : assignee, user.id), today());
-    page(res, "tasks", personal ? "Meine Aufgaben" : house.name, { house, tasks, people, status, assignee, personal });
+    const room = findRoom(req.query.room);
+    const all = await domain.listTasks(house.id, "ALL", personal ? user.id : assignee, user.id);
+    const openCounts = new Map(rooms.map(item => [item.id, 0]));
+    for (const task of all) {
+      if (task.status === "OPEN") openCounts.set(task.room, (openCounts.get(task.room) ?? 0) + 1);
+    }
+    const tasks = sortTasks(all.filter(task =>
+      (status === "ALL" || task.status === status) && (!room || task.room === room.id)), today());
+    const listPath = personal ? "/me/tasks" : `/households/${house.id}/tasks`;
+    const roomLink = (roomId?: RoomId) => listLink(listPath, status, assignee, roomId);
+    page(res, "tasks", personal ? "Meine Aufgaben" : "Unsere Räume", {
+      house, tasks, people, status, assignee, personal, room, openCounts, listPath, roomLink,
+    });
   }
   app.get("/households/:id/tasks", (req, res) => renderList(req, res, false));
   app.get("/me/tasks", (req, res) => renderList(req, res, true));
 
   app.get("/households/:id/tasks/new", async (req, res) => {
     const house = await domain.requireMembership(routeParam(req), signedIn(res).id);
-    page(res, "task-form", "Neue Aufgabe", { action: `/households/${house.id}/tasks`,
-      form: taskForm(), error: "", back: `/households/${house.id}/tasks` });
+    const room = findRoom(req.query.room)?.id;
+    const path = `/households/${house.id}/tasks`;
+    page(res, "task-form", "Neue Aufgabe", { action: path,
+      form: taskForm({}, room), error: "", back: listLink(path, "OPEN", "", room) });
   });
   app.post("/households/:id/tasks", async (req, res) => {
     const user = signedIn(res);
     const house = await domain.requireMembership(routeParam(req), user.id);
-    const back = `/households/${house.id}/tasks`;
+    const path = `/households/${house.id}/tasks`;
     const form = taskForm(req.body);
+    const back = listLink(path, "OPEN", "", findRoom(form.room)?.id);
     try { await domain.createTask(user.id, house.id, taskInput(form)); }
     catch (error) {
       if (!(error instanceof domain.Problem) || error.status !== 400) throw error;
       res.status(400);
-      page(res, "task-form", "Neue Aufgabe", { action: back, back, form, error: error.message });
+      page(res, "task-form", "Neue Aufgabe", { action: path, back, form, error: error.message });
       return;
     }
     res.redirect(303, back);
@@ -294,7 +324,7 @@ export function createApp() {
     const user = signedIn(res);
     const task = await domain.getTask(routeParam(req), user.id);
     const back = `/tasks/${task.id}`;
-    const form = taskForm(req.body);
+    const form = taskForm(req.body, task.room);
     try { await domain.changeTask(user.id, task.id, { action: "edit", input: taskInput(form) }); }
     catch (error) {
       if (!(error instanceof domain.Problem) || error.status !== 400) throw error;
@@ -310,6 +340,11 @@ export function createApp() {
       const user = signedIn(res);
       const house = await domain.changeTask(user.id, id, action === "assignee"
         ? { action, assignee: text(req.body.assignee) || null } : { action });
+      if (req.body.list === "personal" || req.body.list === "household") {
+        const path = req.body.list === "personal" ? "/me/tasks" : `/households/${house}/tasks`;
+        res.redirect(303, listLink(path, taskStatus(req.body.status), text(req.body.assignee), findRoom(req.body.room)?.id));
+        return;
+      }
       res.redirect(303, action === "delete" ? `/households/${house}/tasks` : `/tasks/${id}`);
     });
   }

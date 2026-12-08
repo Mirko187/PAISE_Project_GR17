@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda · Haushaltsplan</title><link rel="stylesheet" href="styles.css"><script defer src="prototype.js"></script>
+</head>
+<body class="agenda" data-view="agenda">
+  <header class="top"><a href="index.html">← Prototypen</a><span class="brand">Haushaltsplan</span><button class="plain" data-action="reset">Zurücksetzen</button></header>
+  <main class="agenda-shell">
+    <aside class="agenda-side">
+      <div class="agenda-date"><span data-weekday></span><strong data-day></strong><span data-month></span></div>
+      <h1>Agenda</h1>
+      <div class="choice-stack" aria-label="Aufgabenauswahl">
+        <button data-filter="all" aria-pressed="true">Alle offenen</button>
+        <button data-filter="mine" aria-pressed="false">Meine Aufgaben</button>
+        <button data-filter="done" aria-pressed="false">Erledigt</button>
+      </div>
+      <button class="primary" data-action="new">＋ Neue Aufgabe</button>
+    </aside>
+    <section aria-label="Aufgaben nach Fälligkeit"><div id="content"></div></section>
+  </main>
+</body>
+</html>

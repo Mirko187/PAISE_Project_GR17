@@ -114,6 +114,7 @@ erDiagram
         string created_by FK
         string title
         string description
+        string room "kitchen | bathroom | living | other"
         date due_date "optional"
         int effort_minutes
         int exertion "1 bis 5"
@@ -142,7 +143,7 @@ Express rendert HTML-Seiten für GET-Anfragen und verarbeitet Änderungen über 
 | POST | `/households/:id/invitations` | Mitglied einladen |
 | GET · POST | `/invitations/:token/accept` | Einladung anzeigen oder annehmen |
 | POST | `/households/:id/leave` | Haushalt verlassen und offene Aufgaben freigeben |
-| GET | `/households/:id/tasks?status=&assignee=&sort=priority` | Haushaltsaufgaben filtern und sortieren |
+| GET | `/households/:id/tasks?room=&status=&assignee=&sort=priority` | Haushaltsaufgaben nach Raum, Status und Zuständigkeit filtern |
 | GET | `/households/:id/tasks/new` | Formular für eine neue Aufgabe anzeigen |
 | POST | `/households/:id/tasks` | Aufgabe erstellen |
 | GET | `/tasks/:id`, `/tasks/:id/edit` | Aufgabe oder Bearbeitungsformular anzeigen |
@@ -158,6 +159,7 @@ Die Aufgabenseiten erhalten die berechneten Punkte, den Prioritätswert und die 
 - Jedes Konto gehört höchstens einem aktiven Haushalt an. Der Ersteller ist Admin. Admins können einladen, umbenennen und den Haushalt löschen. Beim Austritt des letzten Admins übernimmt das Mitglied mit dem frühesten Beitrittsdatum. Bleibt niemand übrig, wird der Haushalt archiviert.
 - Haushaltsmitglieder können Aufgaben erstellen, bearbeiten, zuweisen, übernehmen, abschließen und wieder öffnen. Nur der Aufgabenersteller und Admins können Aufgaben löschen. Gelöschte Haushalte und Aufgaben bleiben in der Datenbank und sind in der Anwendung ausgeblendet. Der MVP löscht sie auch nach einem Jahr nicht automatisch.
 - Eine zugewiesene Aufgabe bleibt offen, bis ein Mitglied sie abschließt. Wiederöffnen setzt sie auf offen. Beim Austritt werden offene Aufgaben des Mitglieds freigegeben.
+- Die Oberfläche verwendet vier feste Bereiche. Bestehende Aufgaben erhalten bei der Migration „Flur & Sonstiges“ und können danach einem anderen Raum zugeordnet werden.
 - Priorität und Punkte werden beim Laden abgeleitet. Die Priorität addiert Wichtigkeit (30), Dringlichkeit (20), Fälligkeit (50 bei Überfälligkeit, 40 heute, 30 morgen, 15 in zwei bis sieben Tagen) und einen Bonus von 5 bis einschließlich 30 Minuten Aufwand. Punkte entsprechen der Anzahl angefangener 15-Minuten-Blöcke multipliziert mit der Anstrengung.
 - Sortierung nach Priorität absteigend, dann nach Fälligkeit aufsteigend mit fehlendem Datum am Ende, danach nach Erstellungszeit und ID. Die Fälligkeit wird anhand des UTC-Datums ausgewertet. Der nächste Abruf zeigt die aktuelle Priorität.
 

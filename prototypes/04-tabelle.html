@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tabelle · Haushaltsplan</title><link rel="stylesheet" href="styles.css"><script defer src="prototype.js"></script>
+</head>
+<body class="ledger" data-view="ledger">
+  <header class="top"><a href="index.html">← Prototypen</a><span class="brand">Haushaltsplan</span><button class="plain" data-action="reset">Zurücksetzen</button></header>
+  <main class="ledger-shell">
+    <header class="page-title"><h1>Aufgabenliste</h1><button class="primary" data-action="new">＋ Neue Aufgabe</button></header>
+    <div class="ledger-tools">
+      <label>Suche<input type="search" id="search" placeholder="Aufgabe suchen"></label>
+      <label>Status<select id="status"><option value="all">Alle</option><option value="open">Offen</option><option value="done">Erledigt</option></select></label>
+      <label>Zuständigkeit<select id="owner"><option value="all">Alle</option><option value="">Nicht zugewiesen</option><option>Alex</option><option>Mira</option><option>Sam</option></select></label>
+    </div>
+    <div id="content"></div>
+  </main>
+</body>
+</html>

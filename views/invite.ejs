@@ -1,5 +1,5 @@
-<section class="panel narrow">
-  <h1><%= title %></h1>
+<section class="panel form-panel narrow">
+  <header class="panel-heading room-living"><h1><%= title %></h1></header>
   <% const accept = "/invitations/" + token + "/accept"; %>
   <% if (canAccept) { %>
     <form method="post" action="<%= accept %>"><%- include("csrf") %><button>Einladung annehmen</button></form>

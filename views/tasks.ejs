@@ -1,48 +1,79 @@
 <div class="page-head">
   <div>
     <h1><%= title %></h1>
-    <% if (personal) { %><a href="/households/<%= house.id %>/tasks">Alle Haushaltsaufgaben</a>
-    <% } else { %><a href="/households/<%= house.id %>">Haushalt verwalten</a><% } %>
+    <% if (personal) { %>
+      <a href="/households/<%= house.id %>/tasks">Alle Haushaltsaufgaben</a>
+    <% } else { %>
+      <a href="/households/<%= house.id %>"><%= house.name %> verwalten</a>
+    <% } %>
   </div>
-  <a class="button" href="/households/<%= house.id %>/tasks/new">Neue Aufgabe</a>
+  <a class="button" href="/households/<%= house.id %>/tasks/new<%= room ? '?room=' + room.id : '' %>">
+    <span aria-hidden="true">＋</span> <%= room ? "Aufgabe im Raum" : "Neue Aufgabe" %>
+  </a>
 </div>
-<form class="filters panel" method="get" action="<%= personal ? '/me/tasks' : '/households/' + house.id + '/tasks' %>">
-  <label>Status
-    <select name="status">
-      <% for (const [value, label] of [["OPEN", "Offen"], ["DONE", "Erledigt"], ["ALL", "Alle"]]) { %>
-        <option value="<%= value %>" <%= status === value ? "selected" : "" %>><%= label %></option>
-      <% } %>
-    </select>
-  </label>
-  <% if (!personal) { %>
-    <label>Zuständigkeit
-      <select name="assignee">
-        <option value="">Alle</option>
-        <option value="*" <%= assignee === "*" ? "selected" : "" %>>Nicht zugewiesen</option>
-        <% people.forEach(person => { %>
-          <option value="<%= person.id %>" <%= assignee === person.id ? "selected" : "" %>><%= person.name %></option>
-        <% }) %>
+<nav class="room-grid" aria-label="Räume">
+  <% rooms.forEach(item => { %>
+    <a class="room-card room-<%= item.id %>" href="<%= roomLink(item.id) %>" <% if (room?.id === item.id) { %>aria-current="true"<% } %>>
+      <span class="room-icon" aria-hidden="true"><%= item.icon %></span>
+      <strong><%= item.label %></strong>
+      <span class="room-count"><%= openCounts.get(item.id) %> offen</span>
+    </a>
+  <% }) %>
+</nav>
+<section class="task-section <%= room ? 'room-' + room.id : '' %>" aria-labelledby="task-list-title">
+  <header class="room-heading">
+    <h2 id="task-list-title"><%= room ? room.label : "Alle Räume" %></h2>
+    <% if (room) { %><a href="<%= roomLink() %>">Alle Räume anzeigen</a><% } %>
+  </header>
+  <form class="filters" method="get" action="<%= listPath %>">
+    <% if (room) { %><input type="hidden" name="room" value="<%= room.id %>"><% } %>
+    <label>Status
+      <select name="status">
+        <% for (const [value, label] of [["OPEN", "Offen"], ["DONE", "Erledigt"], ["ALL", "Alle"]]) { %>
+          <option value="<%= value %>" <%= status === value ? "selected" : "" %>><%= label %></option>
+        <% } %>
       </select>
     </label>
+    <% if (!personal) { %>
+      <label>Zuständigkeit
+        <select name="assignee">
+          <option value="">Alle</option>
+          <option value="*" <%= assignee === "*" ? "selected" : "" %>>Nicht zugewiesen</option>
+          <% people.forEach(person => { %>
+            <option value="<%= person.id %>" <%= assignee === person.id ? "selected" : "" %>><%= person.name %></option>
+          <% }) %>
+        </select>
+      </label>
+    <% } %>
+    <button class="secondary">Filtern</button>
+  </form>
+  <% if (!tasks.length) { %>
+    <p class="task-empty">Keine Aufgaben für diese Auswahl.</p>
+  <% } else { %>
+    <ul class="task-list" aria-label="Aufgaben, nach Priorität sortiert">
+      <% tasks.forEach(task => { %>
+        <li class="task-row">
+          <div class="task-copy">
+            <h3><a href="/tasks/<%= task.id %>"><%= task.title %></a></h3>
+            <p><% if (!room) { %><%= findRoom(task.room).label %> · <% } %><%= dateLabel(task.due_date) %> · <%= task.effort_minutes %> Min. · <%= task.assignee_name || "Nicht zugewiesen" %><% if (status === "ALL") { %> · <%= task.status === "DONE" ? "Erledigt" : "Offen" %><% } %></p>
+            <% if (task.reasons.length) { %><p class="reasons"><%= task.reasons.join(" · ") %></p><% } %>
+          </div>
+          <dl class="score">
+            <div><dt>Priorität</dt><dd><%= task.score %></dd></div>
+            <div><dt>Punkte</dt><dd><%= task.points %></dd></div>
+          </dl>
+          <% const quick = task.status === "DONE" ? ["reopen", "Wieder öffnen"] :
+            task.assignee_id ? ["complete", "Erledigen"] : ["claim", "Übernehmen"]; %>
+          <form method="post" action="/tasks/<%= task.id %>/<%= quick[0] %>">
+            <%- include("csrf") %>
+            <input type="hidden" name="list" value="<%= personal ? 'personal' : 'household' %>">
+            <input type="hidden" name="status" value="<%= status %>">
+            <% if (room) { %><input type="hidden" name="room" value="<%= room.id %>"><% } %>
+            <% if (assignee) { %><input type="hidden" name="assignee" value="<%= assignee %>"><% } %>
+            <button class="secondary" aria-label="<%= quick[1] %>: <%= task.title %>"><%= quick[1] %></button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
   <% } %>
-  <button class="secondary">Filtern</button>
-</form>
-<% if (!tasks.length) { %>
-  <p class="panel">Keine Aufgaben für diese Auswahl.</p>
-<% } else { %>
-  <ul class="task-list" aria-label="Aufgaben, nach Priorität sortiert">
-    <% tasks.forEach(task => { %>
-      <li class="panel task-row">
-        <div>
-          <h2><a href="/tasks/<%= task.id %>"><%= task.title %></a></h2>
-          <p><%= task.assignee_name || "Nicht zugewiesen" %> · <%= dateLabel(task.due_date) %> · <%= task.status === "DONE" ? "Erledigt" : "Offen" %></p>
-          <% if (task.reasons.length) { %><p class="reasons"><%= task.reasons.join(" · ") %></p><% } %>
-        </div>
-        <dl class="score">
-          <div><dt>Priorität</dt><dd><%= task.score %></dd></div>
-          <div><dt>Punkte</dt><dd><%= task.points %></dd></div>
-        </dl>
-      </li>
-    <% }) %>
-  </ul>
-<% } %>
+</section>

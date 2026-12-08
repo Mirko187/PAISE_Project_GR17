@@ -4,23 +4,23 @@
 </div>
 <% if (invited) { %><p class="notice" role="status">Die Einladung wurde gesendet.</p><% } %>
 <div class="grid">
-  <section class="panel">
-    <h2>Mitglieder</h2>
+  <section class="panel form-panel">
+    <header class="panel-heading room-other"><h2>Mitglieder</h2></header>
     <ul class="people">
       <% members.forEach(member => { %><li><%= member.name %> <small><%= member.role === "ADMIN" ? "Admin" : "Mitglied" %></small></li><% }) %>
     </ul>
   </section>
   <% if (house.role === "ADMIN") { %>
-    <section class="panel">
-      <h2>Mitglied einladen</h2>
+    <section class="panel form-panel">
+      <header class="panel-heading room-kitchen"><h2>Mitglied einladen</h2></header>
       <form class="stack" method="post" action="/households/<%= house.id %>/invitations">
         <%- include("csrf") %>
         <label>E-Mail<input name="email" type="email" required></label>
         <button>Einladung senden</button>
       </form>
     </section>
-    <section class="panel">
-      <h2>Haushalt umbenennen</h2>
+    <section class="panel form-panel">
+      <header class="panel-heading room-bathroom"><h2>Haushalt umbenennen</h2></header>
       <form class="stack" method="post" action="/households/<%= house.id %>/edit">
         <%- include("csrf") %>
         <label>Haushaltsname<input name="name" maxlength="100" value="<%= house.name %>" required></label>
@@ -28,8 +28,8 @@
       </form>
     </section>
   <% } %>
-  <section class="panel">
-    <h2>Mitgliedschaft</h2>
+  <section class="panel form-panel">
+    <header class="panel-heading room-living"><h2>Mitgliedschaft</h2></header>
     <details>
       <summary>Haushalt verlassen</summary>
       <p>Deine offenen Aufgaben stehen dem Haushalt wieder zur Verfügung.</p>

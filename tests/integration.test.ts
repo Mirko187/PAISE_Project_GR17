@@ -40,6 +40,7 @@ test("two accounts, invitations, tasks, retention and password recovery", async 
   assert.equal((await bob.request("/households", { name: "Zweiter Haushalt" })).status, 409);
 
   assert.equal((await alice.request(list, { ...sampleTask, due_date: "2026-02-31" })).status, 400);
+  assert.equal((await alice.request(list, { ...sampleTask, room: "invalid" })).status, 400);
   assert.equal((await alice.request(list, sampleTask)).status, 303);
   const listing = await bob.request(list);
   assert.equal(listing.status, 200);
@@ -47,6 +48,12 @@ test("two accounts, invitations, tasks, retention and password recovery", async 
   assert.match(listing.html, /Überfällig/);
   const task = listing.html.match(/href="(\/tasks\/[a-f0-9-]+)"/)?.[1];
   assert.ok(task);
+  assert.match((await bob.request(`${list}?room=other`)).html, /Bad putzen/);
+  assert.doesNotMatch((await bob.request(`${list}?room=bathroom`)).html, /Bad putzen/);
+  assert.match((await bob.request(`${list}/new?room=bathroom`)).html, /value="bathroom"\s+selected/);
+  assert.equal((await alice.request(`${task}/edit`, { ...sampleTask, room: "bathroom" })).status, 303);
+  assert.match((await bob.request(`${list}?room=bathroom`)).html, /Bad putzen/);
+  assert.doesNotMatch((await bob.request(`${list}?room=other`)).html, /Bad putzen/);
   assert.equal((await third.request(task)).status, 404);
   assert.equal((await third.request(`${task}/complete`, {})).status, 404);
   assert.equal((await bob.request(`${task}/delete`, {})).status, 403);
@@ -60,8 +67,11 @@ test("two accounts, invitations, tasks, retention and password recovery", async 
   assert.equal((await bob.request(`${task}/complete`, {})).status, 303);
   assert.doesNotMatch((await bob.request(list)).html, /Bad putzen/);
   assert.match((await bob.request(`${list}?status=DONE`)).html, /Bad putzen/);
-  assert.equal((await bob.request(`${task}/reopen`, {})).status, 303);
+  const reopen = await bob.request(`${task}/reopen`, { list: "household", room: "bathroom", status: "DONE" });
+  assert.equal(reopen.status, 303);
+  assert.equal(reopen.location, `${list}?status=DONE&room=bathroom`);
   assert.equal((await bob.request(`${task}/edit`, { ...sampleTask, title: "Bad gründlich putzen" })).status, 303);
+  assert.match((await bob.request(`${list}?room=bathroom`)).html, /Bad gründlich putzen/);
   assert.equal((await bob.request(`${task}/assignee`, { assignee: aliceAccount.id })).status, 303);
   assert.equal((await alice.request(`${household}/leave`, {})).status, 303);
   assert.equal((await alice.request(list)).status, 404);
@@ -77,6 +87,12 @@ test("two accounts, invitations, tasks, retention and password recovery", async 
         await page.getByLabel("E-Mail").fill(bobEmail);
         await page.getByLabel("Passwort").fill(password);
         await Promise.all([page.waitForURL(`**${list}`), page.getByRole("button", { name: "Anmelden" }).click()]);
+        const cards = page.getByRole("navigation", { name: "Räume" });
+        assert.equal(await cards.getByRole("link").count(), 4);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        await cards.getByRole("link", { name: /^Bad/ }).click();
+        await page.waitForURL(`**${list}?room=bathroom`);
+        assert.equal(await cards.getByRole("link", { name: /^Bad/ }).getAttribute("aria-current"), "true");
         await page.getByRole("link", { name: "Bad gründlich putzen" }).click();
         await page.getByRole("heading", { name: "Bad gründlich putzen" }).waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));

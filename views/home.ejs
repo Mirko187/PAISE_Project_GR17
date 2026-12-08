@@ -1,6 +1,6 @@
-<section class="panel narrow">
+<section class="panel form-panel narrow">
   <% if (user) { %>
-    <h1>Haushalt erstellen</h1>
+    <header class="panel-heading room-other"><h1>Haushalt erstellen</h1></header>
     <form method="post" action="/households" class="stack">
       <%- include("csrf") %>
       <label>Haushaltsname<input name="name" maxlength="100" required></label>
@@ -8,7 +8,7 @@
     </form>
     <p>Du hast eine Einladung? Öffne den Link aus deiner E-Mail.</p>
   <% } else { %>
-    <h1>Haushaltsaufgaben gemeinsam planen</h1>
+    <header class="panel-heading room-other"><h1>Haushaltsaufgaben gemeinsam planen</h1></header>
     <p>Verteilt Aufgaben und seht, was als Nächstes ansteht und warum.</p>
     <div class="actions"><a class="button" href="/register">Konto erstellen</a><a href="/login">Anmelden</a></div>
   <% } %>

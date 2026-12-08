@@ -1,14 +1,17 @@
-<a href="/households/<%= task.household_id %>/tasks">Zur Aufgabenliste</a>
-<div class="page-head">
-  <h1><%= task.title %></h1>
+<div class="page-head detail-heading room-<%= task.room %>">
+  <div>
+    <a class="back-link" href="/households/<%= task.household_id %>/tasks?room=<%= task.room %>">← <%= findRoom(task.room).label %></a>
+    <h1><%= task.title %></h1>
+  </div>
   <a class="button secondary" href="/tasks/<%= task.id %>/edit">Bearbeiten</a>
 </div>
-<div class="grid">
+<div class="grid detail-grid">
   <section class="panel">
     <h2>Details</h2>
     <% if (task.description) { %><p class="description"><%= task.description %></p><% } %>
     <dl class="facts">
       <dt>Status</dt><dd><%= task.status === "DONE" ? "Erledigt" : "Offen" %></dd>
+      <dt>Raum</dt><dd><%= findRoom(task.room).label %></dd>
       <dt>Fälligkeit</dt><dd><%= dateLabel(task.due_date) %></dd>
       <dt>Zuständigkeit</dt><dd><%= task.assignee_name || "Nicht zugewiesen" %></dd>
       <dt>Aufwand</dt><dd><%= task.effort_minutes %> Min. (<%= task.category %>)</dd>
