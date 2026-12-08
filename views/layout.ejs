@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Haushaltsplan</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <nav aria-label="Hauptnavigation">
+      <a class="brand" href="/">Haushaltsplan</a>
+      <% if (typeof user !== "undefined" && user) { %>
+        <a href="/me/tasks">Meine Aufgaben</a>
+        <form action="/logout" method="post">
+          <%- include("csrf") %>
+          <button class="quiet">Abmelden</button>
+        </form>
+      <% } else { %>
+        <a href="/login">Anmelden</a>
+      <% } %>
+    </nav>
+  </header>
+  <main>
+    <%- include(view) %>
+  </main>
+</body>
+</html>

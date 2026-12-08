@@ -1,0 +1,45 @@
+services:
+  app:
+    build: .
+    environment:
+      APP_BASE_URL: http://localhost:3000
+      PORT: 3000
+      DATABASE_URL: postgres://household:local-dev-postgres@db:5432/household
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-development-only-change-this-value}
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      MAIL_FROM: Haushaltsplan <haushalt@example.test>
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: household
+      POSTGRES_USER: household
+      POSTGRES_PASSWORD: local-dev-postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U household -d household"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  mail:
+    image: axllent/mailpit:v1.30
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+volumes:
+  postgres-data:
