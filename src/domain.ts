@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { db } from "./config.ts";
 import type { RatedTask } from "./priority.ts";
+import type { RoomId } from "./rooms.ts";
 
 export class Problem extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -19,13 +20,14 @@ export interface Task extends RatedTask {
   assignee_id: string | null;
   assignee_name: string | null;
   description: string;
+  room: RoomId;
   title: string;
   status: "OPEN" | "DONE";
 }
 
 type Connection = typeof db | PoolClient;
 const taskColumns = `t.id, t.household_id, t.created_by, t.assignee_id, u.name AS assignee_name,
-  t.title, t.description, t.due_date::text, t.effort_minutes, t.exertion,
+  t.title, t.description, t.room, t.due_date::text, t.effort_minutes, t.exertion,
   t.urgent, t.important, t.status, t.created_at`;
 
 export async function membership(userId: string, connection: Connection = db) {
@@ -170,6 +172,7 @@ export interface TaskInput {
   exertion: number;
   urgent: boolean;
   important: boolean;
+  room: RoomId;
 }
 
 export function createTask(userId: string, id: string, input: TaskInput) {
@@ -177,13 +180,13 @@ export function createTask(userId: string, id: string, input: TaskInput) {
     await lockHousehold(client, id);
     await requireMembership(id, userId, client);
     await client.query(`INSERT INTO tasks
-      (household_id, created_by, title, description, due_date, effort_minutes, exertion, urgent, important)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, userId, ...taskValues(input)]);
+      (household_id, created_by, title, description, due_date, effort_minutes, exertion, urgent, important, room)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [id, userId, ...taskValues(input)]);
   });
 }
 
 function taskValues(input: TaskInput) {
-  return [input.title, input.description, input.dueDate, input.minutes, input.exertion, input.urgent, input.important];
+  return [input.title, input.description, input.dueDate, input.minutes, input.exertion, input.urgent, input.important, input.room];
 }
 
 export async function listTasks(householdId: string, status: string, assignee: string, userId: string) {
@@ -222,7 +225,7 @@ export async function changeTask(userId: string, id: string, change: TaskChange)
     switch (change.action) {
       case "edit":
         await client.query(`UPDATE tasks SET title=$2,description=$3,due_date=$4,effort_minutes=$5,
-          exertion=$6,urgent=$7,important=$8 WHERE id=$1`, [id, ...taskValues(change.input)]);
+          exertion=$6,urgent=$7,important=$8,room=$9 WHERE id=$1`, [id, ...taskValues(change.input)]);
         break;
       case "delete":
         if (task.created_by !== userId && member.role !== "ADMIN") throw forbidden();

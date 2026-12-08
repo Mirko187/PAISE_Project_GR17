@@ -104,7 +104,7 @@ npm run dev
 
 1. Ein Konto mit einer Adresse unter `example.test` registrieren und einen Haushalt erstellen.
 2. Unter „Haushalt verwalten“ eine zweite Adresse einladen. Die Einladung in Mailpit öffnen und mit dieser Adresse ein Konto registrieren. Für die beiden Konten getrennte Browserprofile verwenden.
-3. Aufgaben mit unterschiedlichen Fälligkeiten, Dringlichkeiten und Aufwänden erfassen. Prioritätsgründe und Punkte in der Aufgabenliste vergleichen.
+3. Aufgaben mit unterschiedlichen Räumen, Fälligkeiten und Aufwänden erfassen. Raumkacheln öffnen und Prioritätsgründe und Punkte in der Aufgabenliste vergleichen.
 4. Mit dem zweiten Konto eine Aufgabe übernehmen, abschließen, über den Filter „Erledigt“ finden und wieder öffnen.
 
 Für 40 Beispielaufgaben einen Haushalt öffnen und seine ID aus der URL übernehmen. Die [Testdatenmigration](migrations/test-data/002-wg-test-tasks.sql) wird separat ausgeführt. Ersetze in PowerShell `UUID` durch die Haushalts-ID:

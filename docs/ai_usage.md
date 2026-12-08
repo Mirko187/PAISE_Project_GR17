@@ -82,3 +82,7 @@ Diese Vorschläge haben wir verworfen. Sie waren teilweise übertrieben und stan
 | Implementiere den MVP-Plan. | Lokale Docker-Demo umgesetzt und getestet. 94,35 % der Anfragen blieben unter 100 ms. Das Ziel von 99 % wurde verfehlt. |
 | Lege 40 Testaufgaben in der Datenbank an. | 32 offene und 8 erledigte Aufgaben im Haushalt „WG“ angelegt. |
 | Erstelle einen Branch, committe die Dateien und pushe sie zu GitHub. | MVP auf `feature/household-task-mvp` gepusht. |
+| Öffne einen PR für den MVP und ergänze die 40 Aufgaben als Migration. | PR #1 erstellt und um eine optionale Testdatenmigration ergänzt. Der zweite Lauf erzeugte keine Duplikate. |
+| Erstelle fünf klickbare HTML-Layouts. | Agenda, Board, Fokus, Tabelle und Räume als eigenständige Prototypen erstellt. |
+| Übernimm das Layout „Räume“ für die gesamte App. | Raumansicht, Filter und Formularauswahl eingebaut. Bestehende Aufgaben blieben unter „Flur & Sonstiges“. |
+| Lege Aufgaben für die anderen Räume an. | Lokal je sechs Testaufgaben für Küche, Bad und Wohnzimmer angelegt. |

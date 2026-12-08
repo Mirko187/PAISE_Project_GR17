@@ -6,22 +6,25 @@
   <title><%= title %> · Haushaltsplan</title>
   <link rel="stylesheet" href="/assets/app.css">
 </head>
-<body>
+<body class="rooms-layout">
   <header class="topbar">
     <nav aria-label="Hauptnavigation">
-      <a class="brand" href="/">Haushaltsplan</a>
-      <% if (typeof user !== "undefined" && user) { %>
-        <a href="/me/tasks">Meine Aufgaben</a>
-        <form action="/logout" method="post">
-          <%- include("csrf") %>
-          <button class="quiet">Abmelden</button>
-        </form>
-      <% } else { %>
-        <a href="/login">Anmelden</a>
-      <% } %>
+      <a class="brand" href="/"><span class="brand-icon" aria-hidden="true">⌂</span>Haushaltsplan</a>
+      <div class="nav-actions">
+        <% if (typeof user !== "undefined" && user) { %>
+          <a href="/">Übersicht</a>
+          <a href="/me/tasks">Meine Aufgaben</a>
+          <form action="/logout" method="post">
+            <%- include("csrf") %>
+            <button class="quiet">Abmelden</button>
+          </form>
+        <% } else { %>
+          <a href="/login">Anmelden</a>
+        <% } %>
+      </div>
     </nav>
   </header>
-  <main>
+  <main class="view-<%= view %>">
     <%- include(view) %>
   </main>
 </body>
