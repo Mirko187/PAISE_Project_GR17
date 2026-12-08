@@ -71,3 +71,14 @@ Diese Vorschläge haben wir verworfen. Sie waren teilweise übertrieben und stan
 - **Stärken:** AI liefert schnell Ideen und Struktur. Bei der Prüfung findet sie Widersprüche zwischen weit auseinanderliegenden Stellen, z. B. zwischen NFA-04 und der V3-Liste.
 - **Schwächen:** AI vergrößert den Scope und bleibt generisch. Außerdem erfindet sie Details, die niemand beschlossen hat, und präsentiert sie als fertige Anforderungen.
 - **Konsequenz:** Wir übernehmen AI-Ergebnisse nur nach Prüfung im Team und nur, wenn sie zu unserem Problem passen. Die Verantwortung für die Anforderungen liegt bei uns.
+
+## 6. Prompt-Protokoll zur MVP-Umsetzung
+
+| Prompt (gekürzt) | Ergebnis |
+|---|---|
+| Lies die Projektdokumentation. | MVP und offene Fragen zusammengefasst. |
+| Schlage einen einfacheren Stack vor. Wie passen Node.js und MySQL? | Alternativen verglichen. Entscheidung für Node.js, TypeScript, Express, EJS und PostgreSQL dokumentiert. |
+| Erstelle einen editierbaren MVP-Plan und speichere die finale Fassung als Markdown. | Plan erstellt und Entscheidungen zu Rollen, Löschung und Priorität festgehalten. |
+| Implementiere den MVP-Plan. | Lokale Docker-Demo umgesetzt und getestet. 94,35 % der Anfragen blieben unter 100 ms. Das Ziel von 99 % wurde verfehlt. |
+| Lege 40 Testaufgaben in der Datenbank an. | 32 offene und 8 erledigte Aufgaben im Haushalt „WG“ angelegt. |
+| Erstelle einen Branch, committe die Dateien und pushe sie zu GitHub. | MVP auf `feature/household-task-mvp` gepusht. |
