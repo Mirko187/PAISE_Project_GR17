@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import test from "node:test";
+import { Pool } from "pg";
+import { chromium } from "playwright-core";
+import { base, databaseUrl, mailLink, register, requireLocalFixtures, sampleTask, session } from "./http.mjs";
+
+test("two accounts, invitations, tasks, retention and password recovery", async t => {
+  requireLocalFixtures();
+  const db = new Pool({ connectionString: databaseUrl });
+  t.after(() => db.end());
+  const key = randomUUID();
+  const aliceEmail = `alice-${key}@example.test`;
+  const bobEmail = `bob-${key}@example.test`;
+  const thirdEmail = `third-${key}@example.test`;
+  const password = "Local acceptance password 1";
+  const alice = session(), bob = session(), third = session();
+  await register(alice, aliceEmail, password, "Alice");
+  await register(bob, bobEmail, password, "Bob");
+  await register(third, thirdEmail, password, "Drittes Konto");
+  const create = await alice.request("/households", { name: `Abnahme ${key}` });
+  assert.equal(create.status, 303, create.html);
+  const list = create.location!;
+  const household = list.replace(/\/tasks$/, "");
+  const householdId = household.split("/").at(-1);
+  assert.equal((await third.request(list)).status, 404);
+  assert.equal((await third.request(list, sampleTask)).status, 404);
+
+  assert.equal((await alice.request(`${household}/invitations`, { email: thirdEmail })).status, 303);
+  const expired = new URL(await mailLink(thirdEmail, "/invitations/")).pathname;
+  await db.query("UPDATE invitations SET expires_at = now() - interval '1 day' WHERE token_hash = $1",
+    [createHash("sha256").update(expired.split("/")[2]).digest("hex")]);
+  assert.equal((await third.request(expired)).status, 410);
+  assert.equal((await third.request(expired, {})).status, 410);
+  assert.equal((await alice.request(`${household}/invitations`, { email: bobEmail })).status, 303);
+  const invite = new URL(await mailLink(bobEmail, "/invitations/")).pathname;
+  assert.equal((await third.request(invite, {})).status, 403);
+  assert.equal((await bob.request(invite, {})).status, 303);
+  assert.equal((await bob.request(invite, {})).status, 410);
+  assert.equal((await bob.request("/households", { name: "Zweiter Haushalt" })).status, 409);
+
+  assert.equal((await alice.request(list, { ...sampleTask, due_date: "2026-02-31" })).status, 400);
+  assert.equal((await alice.request(list, sampleTask)).status, 303);
+  const listing = await bob.request(list);
+  assert.equal(listing.status, 200);
+  assert.match(listing.html, /Bad putzen/);
+  assert.match(listing.html, /Überfällig/);
+  const task = listing.html.match(/href="(\/tasks\/[a-f0-9-]+)"/)?.[1];
+  assert.ok(task);
+  assert.equal((await third.request(task)).status, 404);
+  assert.equal((await third.request(`${task}/complete`, {})).status, 404);
+  assert.equal((await bob.request(`${task}/delete`, {})).status, 403);
+  assert.deepEqual((await Promise.all([alice, bob].map(client => client.request(`${task}/claim`, {}))))
+    .map(result => result.status).sort(), [303, 409]);
+  const { rows: [aliceAccount] } = await db.query('SELECT id FROM "user" WHERE email = $1', [aliceEmail]);
+  const { rows: [bobAccount] } = await db.query('SELECT id FROM "user" WHERE email = $1', [bobEmail]);
+  assert.equal((await bob.request(`${task}/assignee`, { assignee: bobAccount.id })).status, 303);
+  assert.match((await bob.request("/me/tasks")).html, /Bad putzen/);
+  assert.doesNotMatch((await bob.request(`${list}?assignee=*`)).html, /Bad putzen/);
+  assert.equal((await bob.request(`${task}/complete`, {})).status, 303);
+  assert.doesNotMatch((await bob.request(list)).html, /Bad putzen/);
+  assert.match((await bob.request(`${list}?status=DONE`)).html, /Bad putzen/);
+  assert.equal((await bob.request(`${task}/reopen`, {})).status, 303);
+  assert.equal((await bob.request(`${task}/edit`, { ...sampleTask, title: "Bad gründlich putzen" })).status, 303);
+  assert.equal((await bob.request(`${task}/assignee`, { assignee: aliceAccount.id })).status, 303);
+  assert.equal((await alice.request(`${household}/leave`, {})).status, 303);
+  assert.equal((await alice.request(list)).status, 404);
+  assert.match((await bob.request(`${list}?assignee=*`)).html, /Bad gründlich putzen/);
+  assert.equal((await bob.request(`${household}/edit`, { name: "Abnahme bestanden" })).status, 303);
+
+  if (process.env.BROWSER_EXECUTABLE) {
+    const browser = await chromium.launch({ executablePath: process.env.BROWSER_EXECUTABLE });
+    try {
+      for (const width of [390, 1280]) {
+        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        await page.goto(new URL("/login", base).href);
+        await page.getByLabel("E-Mail").fill(bobEmail);
+        await page.getByLabel("Passwort").fill(password);
+        await Promise.all([page.waitForURL(`**${list}`), page.getByRole("button", { name: "Anmelden" }).click()]);
+        await page.getByRole("link", { name: "Bad gründlich putzen" }).click();
+        await page.getByRole("heading", { name: "Bad gründlich putzen" }).waitFor();
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+        await page.close();
+      }
+    } finally { await browser.close(); }
+  }
+
+  assert.equal((await bob.request(`${task}/delete`, {})).status, 303);
+  assert.equal((await bob.request(task)).status, 404);
+  const taskId = task.split("/").at(-1);
+  assert.ok((await db.query("SELECT deleted_at FROM tasks WHERE id=$1", [taskId])).rows[0].deleted_at);
+  assert.equal((await bob.request(`${household}/leave`, {})).status, 303);
+  assert.ok((await db.query("SELECT deleted_at FROM households WHERE id=$1", [householdId])).rows[0].deleted_at);
+  assert.equal((await bob.request(list)).status, 404);
+
+  assert.equal((await bob.request("/password-reset", { email: bobEmail })).status, 303);
+  const reset = await mailLink(bobEmail, "/api/auth/reset-password/");
+  const callback = await bob.request(reset);
+  assert.equal(callback.status, 302);
+  const confirmation = new URL(callback.location!, base);
+  assert.equal((await bob.request(confirmation.href)).status, 200);
+  const token = confirmation.searchParams.get("token");
+  assert.ok(token);
+  const newPassword = "Local acceptance password 2";
+  assert.equal((await bob.request("/password-reset/confirm", { token, password: newPassword })).status, 303);
+  assert.ok((await bob.request("/password-reset/confirm", { token, password })).status >= 400);
+  assert.equal((await bob.request("/login", { email: bobEmail, password: newPassword })).status, 303);
+  assert.equal((await bob.request("/logout", {})).status, 303);
+  assert.equal((await bob.request("/me/tasks")).location, "/login");
+  assert.equal((await fetch(new URL("/households", base), { method: "POST",
+    body: new URLSearchParams({ name: "Ohne Formularschlüssel" }) })).status, 403);
+});

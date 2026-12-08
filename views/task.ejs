@@ -1,0 +1,49 @@
+<a href="/households/<%= task.household_id %>/tasks">Zur Aufgabenliste</a>
+<div class="page-head">
+  <h1><%= task.title %></h1>
+  <a class="button secondary" href="/tasks/<%= task.id %>/edit">Bearbeiten</a>
+</div>
+<div class="grid">
+  <section class="panel">
+    <h2>Details</h2>
+    <% if (task.description) { %><p class="description"><%= task.description %></p><% } %>
+    <dl class="facts">
+      <dt>Status</dt><dd><%= task.status === "DONE" ? "Erledigt" : "Offen" %></dd>
+      <dt>Fälligkeit</dt><dd><%= dateLabel(task.due_date) %></dd>
+      <dt>Zuständigkeit</dt><dd><%= task.assignee_name || "Nicht zugewiesen" %></dd>
+      <dt>Aufwand</dt><dd><%= task.effort_minutes %> Min. (<%= task.category %>)</dd>
+      <dt>Anstrengung</dt><dd><%= task.exertion %> von 5</dd>
+      <dt>Punkte</dt><dd><%= task.points %></dd>
+      <dt>Priorität</dt><dd><%= task.score %><% if (task.reasons.length) { %> · <%= task.reasons.join(" · ") %><% } %></dd>
+    </dl>
+  </section>
+  <section class="panel stack">
+    <h2>Aktionen</h2>
+    <% if (task.status === "OPEN") { %>
+      <form class="stack" method="post" action="/tasks/<%= task.id %>/assignee">
+        <%- include("csrf") %>
+        <label>Zuständigkeit
+          <select name="assignee">
+            <option value="">Nicht zugewiesen</option>
+            <% people.forEach(person => { %>
+              <option value="<%= person.id %>" <%= task.assignee_id === person.id ? "selected" : "" %>><%= person.name %></option>
+            <% }) %>
+          </select>
+        </label>
+        <button class="secondary">Zuständigkeit speichern</button>
+      </form>
+      <% if (!task.assignee_id) { %>
+        <form method="post" action="/tasks/<%= task.id %>/claim"><%- include("csrf") %><button class="secondary">Übernehmen</button></form>
+      <% } %>
+      <form method="post" action="/tasks/<%= task.id %>/complete"><%- include("csrf") %><button>Als erledigt markieren</button></form>
+    <% } else { %>
+      <form method="post" action="/tasks/<%= task.id %>/reopen"><%- include("csrf") %><button>Wieder öffnen</button></form>
+    <% } %>
+    <% if (canDelete) { %>
+      <details>
+        <summary>Aufgabe löschen</summary>
+        <form method="post" action="/tasks/<%= task.id %>/delete"><%- include("csrf") %><button class="danger">Aufgabe löschen</button></form>
+      </details>
+    <% } %>
+  </section>
+</div>

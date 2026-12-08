@@ -1,0 +1,24 @@
+<section class="panel narrow">
+  <a href="<%= back %>">Zurück</a>
+  <h1><%= title %></h1>
+  <% if (error) { %><p class="notice error" role="alert"><%= error %></p><% } %>
+  <form method="post" action="<%= action %>" class="stack">
+    <%- include("csrf") %>
+    <label>Titel<input name="title" value="<%= form.title %>" maxlength="150" required></label>
+    <label>Beschreibung<textarea name="description" rows="4" maxlength="2000"><%= form.description %></textarea></label>
+    <label>Fälligkeit<input type="date" name="due_date" value="<%= form.due_date || '' %>"></label>
+    <label>Aufwand in Minuten<input type="number" name="effort_minutes" value="<%= form.effort_minutes %>" min="1" max="2147483647" required></label>
+    <label>Anstrengung
+      <select name="exertion">
+        <% for (let value = 1; value <= 5; value++) { %>
+          <option <%= Number(form.exertion) === value ? "selected" : "" %> value="<%= value %>"><%= value %></option>
+        <% } %>
+      </select>
+    </label>
+    <div class="actions">
+      <label class="check"><input name="urgent" type="checkbox" <%= form.urgent ? "checked" : "" %>> Dringend</label>
+      <label class="check"><input name="important" type="checkbox" <%= form.important ? "checked" : "" %>> Wichtig</label>
+    </div>
+    <button>Aufgabe speichern</button>
+  </form>
+</section>

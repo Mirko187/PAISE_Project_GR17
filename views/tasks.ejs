@@ -1,0 +1,48 @@
+<div class="page-head">
+  <div>
+    <h1><%= title %></h1>
+    <% if (personal) { %><a href="/households/<%= house.id %>/tasks">Alle Haushaltsaufgaben</a>
+    <% } else { %><a href="/households/<%= house.id %>">Haushalt verwalten</a><% } %>
+  </div>
+  <a class="button" href="/households/<%= house.id %>/tasks/new">Neue Aufgabe</a>
+</div>
+<form class="filters panel" method="get" action="<%= personal ? '/me/tasks' : '/households/' + house.id + '/tasks' %>">
+  <label>Status
+    <select name="status">
+      <% for (const [value, label] of [["OPEN", "Offen"], ["DONE", "Erledigt"], ["ALL", "Alle"]]) { %>
+        <option value="<%= value %>" <%= status === value ? "selected" : "" %>><%= label %></option>
+      <% } %>
+    </select>
+  </label>
+  <% if (!personal) { %>
+    <label>Zuständigkeit
+      <select name="assignee">
+        <option value="">Alle</option>
+        <option value="*" <%= assignee === "*" ? "selected" : "" %>>Nicht zugewiesen</option>
+        <% people.forEach(person => { %>
+          <option value="<%= person.id %>" <%= assignee === person.id ? "selected" : "" %>><%= person.name %></option>
+        <% }) %>
+      </select>
+    </label>
+  <% } %>
+  <button class="secondary">Filtern</button>
+</form>
+<% if (!tasks.length) { %>
+  <p class="panel">Keine Aufgaben für diese Auswahl.</p>
+<% } else { %>
+  <ul class="task-list" aria-label="Aufgaben, nach Priorität sortiert">
+    <% tasks.forEach(task => { %>
+      <li class="panel task-row">
+        <div>
+          <h2><a href="/tasks/<%= task.id %>"><%= task.title %></a></h2>
+          <p><%= task.assignee_name || "Nicht zugewiesen" %> · <%= dateLabel(task.due_date) %> · <%= task.status === "DONE" ? "Erledigt" : "Offen" %></p>
+          <% if (task.reasons.length) { %><p class="reasons"><%= task.reasons.join(" · ") %></p><% } %>
+        </div>
+        <dl class="score">
+          <div><dt>Priorität</dt><dd><%= task.score %></dd></div>
+          <div><dt>Punkte</dt><dd><%= task.points %></dd></div>
+        </dl>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>

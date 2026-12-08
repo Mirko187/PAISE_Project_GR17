@@ -10,7 +10,7 @@ Die Anwendung muss den MVP innerhalb eines Semesters mit drei Personen umsetzen.
 
 | Option | Vorteile | Nachteile |
 | --- | --- | --- |
-| Modularer Monolith (Spring Boot, eine Datenbank) | Ein Projekt, ein Deployment, schnelle Aufrufe im Prozess, wenig Infrastruktur | Module können nicht einzeln skaliert werden |
+| Modularer Monolith (Node.js und Express, eine PostgreSQL-Datenbank) | Ein Projekt, ein Deployment, schnelle Aufrufe im Prozess, wenig Infrastruktur | Module können nicht einzeln skaliert werden |
 | Microservices (ein Service pro Bereich, Gateway, Message Queue) | Unabhängige Skalierung und Deployments | Viel Infrastruktur, verteilte Fehler, Netzwerk-Latenz, hoher Aufwand für drei Personen |
 
 ## Entscheidung

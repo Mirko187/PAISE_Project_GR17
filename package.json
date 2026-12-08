@@ -1,0 +1,35 @@
+{
+  "name": "paise-household-tasks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
+    "build": "tsc",
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "migrate": "node --env-file-if-exists=.env src/migrate.ts",
+    "test": "node --test tests/priority.test.ts",
+    "test:integration": "node --env-file-if-exists=.env --test tests/integration.test.ts",
+    "benchmark": "node --env-file-if-exists=.env scripts/benchmark.mjs"
+  },
+  "dependencies": {
+    "better-auth": "^1.6.0",
+    "cookie-parser": "^1.4.7",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "nodemailer": "^10.6.5",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^7.0.0",
+    "@types/pg": "^8.15.0",
+    "playwright-core": "^1.65.2",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,50 @@
+<div class="page-head">
+  <h1><%= house.name %></h1>
+  <a href="/households/<%= house.id %>/tasks">Aufgaben ansehen</a>
+</div>
+<% if (invited) { %><p class="notice" role="status">Die Einladung wurde gesendet.</p><% } %>
+<div class="grid">
+  <section class="panel">
+    <h2>Mitglieder</h2>
+    <ul class="people">
+      <% members.forEach(member => { %><li><%= member.name %> <small><%= member.role === "ADMIN" ? "Admin" : "Mitglied" %></small></li><% }) %>
+    </ul>
+  </section>
+  <% if (house.role === "ADMIN") { %>
+    <section class="panel">
+      <h2>Mitglied einladen</h2>
+      <form class="stack" method="post" action="/households/<%= house.id %>/invitations">
+        <%- include("csrf") %>
+        <label>E-Mail<input name="email" type="email" required></label>
+        <button>Einladung senden</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>Haushalt umbenennen</h2>
+      <form class="stack" method="post" action="/households/<%= house.id %>/edit">
+        <%- include("csrf") %>
+        <label>Haushaltsname<input name="name" maxlength="100" value="<%= house.name %>" required></label>
+        <button>Speichern</button>
+      </form>
+    </section>
+  <% } %>
+  <section class="panel">
+    <h2>Mitgliedschaft</h2>
+    <details>
+      <summary>Haushalt verlassen</summary>
+      <p>Deine offenen Aufgaben stehen dem Haushalt wieder zur Verfügung.</p>
+      <form method="post" action="/households/<%= house.id %>/leave">
+        <%- include("csrf") %><button class="danger">Haushalt verlassen</button>
+      </form>
+    </details>
+    <% if (house.role === "ADMIN") { %>
+      <details>
+        <summary>Haushalt löschen</summary>
+        <p>Der Haushalt und seine Aufgaben werden für alle Mitglieder ausgeblendet.</p>
+        <form method="post" action="/households/<%= house.id %>/delete">
+          <%- include("csrf") %><button class="danger">Haushalt löschen</button>
+        </form>
+      </details>
+    <% } %>
+  </section>
+</div>

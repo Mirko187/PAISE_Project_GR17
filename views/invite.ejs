@@ -1,0 +1,16 @@
+<section class="panel narrow">
+  <h1><%= title %></h1>
+  <% const accept = "/invitations/" + token + "/accept"; %>
+  <% if (canAccept) { %>
+    <form method="post" action="<%= accept %>"><%- include("csrf") %><button>Einladung annehmen</button></form>
+  <% } else if (user) { %>
+    <p>Diese Einladung gehört zu einer anderen E-Mail-Adresse. Melde dich mit der eingeladenen Adresse an.</p>
+    <a href="/login?next=<%= encodeURIComponent(accept) %>">Konto wechseln</a>
+  <% } else { %>
+    <p>Melde dich mit der eingeladenen E-Mail-Adresse an.</p>
+    <div class="actions">
+      <a class="button" href="/login?next=<%= encodeURIComponent(accept) %>">Anmelden</a>
+      <a href="/register?next=<%= encodeURIComponent(accept) %>">Konto erstellen</a>
+    </div>
+  <% } %>
+</section>
