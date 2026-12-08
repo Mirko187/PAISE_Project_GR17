@@ -106,3 +106,12 @@ npm run dev
 2. Unter „Haushalt verwalten“ eine zweite Adresse einladen. Die Einladung in Mailpit öffnen und mit dieser Adresse ein Konto registrieren. Für die beiden Konten getrennte Browserprofile verwenden.
 3. Aufgaben mit unterschiedlichen Fälligkeiten, Dringlichkeiten und Aufwänden erfassen. Prioritätsgründe und Punkte in der Aufgabenliste vergleichen.
 4. Mit dem zweiten Konto eine Aufgabe übernehmen, abschließen, über den Filter „Erledigt“ finden und wieder öffnen.
+
+Für 40 Beispielaufgaben einen Haushalt öffnen und seine ID aus der URL übernehmen. Die [Testdatenmigration](migrations/test-data/002-wg-test-tasks.sql) wird separat ausgeführt. Ersetze in PowerShell `UUID` durch die Haushalts-ID:
+
+```powershell
+Get-Content -Raw migrations/test-data/002-wg-test-tasks.sql |
+  docker compose exec -T db psql -v ON_ERROR_STOP=1 -v household_id=UUID -U household -d household
+```
+
+Die Testdaten enthalten 32 offene und 8 erledigte Aufgaben. Fälligkeiten sind relativ zum UTC-Datum beim Einspielen. Bereits eingespielte Aufgaben mit ihrer ursprünglichen Testdatenkennung werden bei erneutem Aufruf übersprungen.
