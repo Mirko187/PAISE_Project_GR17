@@ -78,6 +78,8 @@ Der MVP ist eine modulare Node.js-Anwendung mit TypeScript und Express. EJS rend
 | [`docs/ai_usage.md`](docs/ai_usage.md) | AI-Einsatz, Prompts, Ergebnisse und kritische Bewertung |
 | [`docs/mvp-implementation-final.md`](docs/mvp-implementation-final.md) | Bestätigter Implementierungsplan |
 | [`docs/mvp-verification.md`](docs/mvp-verification.md) | Funktionsprüfung, Backup-Test und Lastmessung |
+| [`docs/testing.md`](docs/testing.md) | Teststrategie, Testumfang, AI-Testbewertung und Qualitätsmetriken |
+| [`docs/code-review.md`](docs/code-review.md) | Systematischer AI-Code-Review, Bewertung und Bug Fixes |
 
 ## Lokal starten
 
