@@ -11,7 +11,8 @@
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "migrate": "node --env-file-if-exists=.env src/migrate.ts",
-    "test": "node --test tests/priority.test.ts",
+    "test": "node --test tests/priority.test.ts tests/rooms.test.ts tests/validation.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage tests/priority.test.ts tests/rooms.test.ts tests/validation.test.ts",
     "test:integration": "node --env-file-if-exists=.env --test tests/integration.test.ts",
     "benchmark": "node --env-file-if-exists=.env scripts/benchmark.mjs"
   },

@@ -2,11 +2,11 @@ import { createHash, randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { db } from "./config.ts";
 import type { RatedTask } from "./priority.ts";
-import type { RoomId } from "./rooms.ts";
+import { Problem } from "./problem.ts";
+import { rooms, type RoomId } from "./rooms.ts";
+import type { TaskInput } from "./validation.ts";
 
-export class Problem extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
+export { Problem, type TaskInput };
 
 interface Membership {
   id: string;
@@ -164,17 +164,6 @@ export async function acceptInvitation(userId: string, email: string, token: str
   });
 }
 
-export interface TaskInput {
-  title: string;
-  description: string;
-  dueDate: string | null;
-  minutes: number;
-  exertion: number;
-  urgent: boolean;
-  important: boolean;
-  room: RoomId;
-}
-
 export function createTask(userId: string, id: string, input: TaskInput) {
   return transaction(async client => {
     await lockHousehold(client, id);
@@ -199,6 +188,20 @@ export async function listTasks(householdId: string, status: string, assignee: s
       AND ($3 = '' OR ($3 = '*' AND t.assignee_id IS NULL) OR t.assignee_id = $3)`,
     [householdId, status, assignee, userId]);
   return result.rows;
+}
+
+export async function openRoomCounts(householdId: string, assignee: string, userId: string) {
+  const { rows } = await db.query<{ room: RoomId; count: number }>(`
+    SELECT t.room, COUNT(*)::integer AS count FROM tasks t
+    JOIN memberships m ON m.household_id = t.household_id AND m.user_id = $3
+    JOIN households h ON h.id = t.household_id AND h.deleted_at IS NULL
+    WHERE t.household_id = $1 AND t.deleted_at IS NULL AND t.status = 'OPEN'
+      AND ($2 = '' OR ($2 = '*' AND t.assignee_id IS NULL) OR t.assignee_id = $2)
+    GROUP BY t.room`,
+    [householdId, assignee, userId]);
+  const counts = new Map<RoomId, number>(rooms.map(item => [item.id, 0]));
+  for (const row of rows) counts.set(row.room, row.count);
+  return counts;
 }
 
 export async function getTask(id: string, userId: string, connection: Connection = db) {
