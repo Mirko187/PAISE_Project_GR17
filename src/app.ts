@@ -6,31 +6,18 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { auth, config, db, sendMail } from "./config.ts";
 import * as domain from "./domain.ts";
 import { rateTask, sortTasks } from "./priority.ts";
-import { defaultRoom, findRoom, rooms, type RoomId } from "./rooms.ts";
+import { findRoom, rooms, type RoomId } from "./rooms.ts";
+import {
+  dateLabel, emailAddress, emailValid, listLink, pickNext,
+  requiredText, taskForm, taskInput, taskStatus, text,
+} from "./validation.ts";
 
 type User = typeof auth.$Infer.Session.user;
 const views = fileURLToPath(new URL("../views/", import.meta.url));
 const assets = fileURLToPath(new URL("../public/", import.meta.url));
 const cookie = config.baseUrl.protocol === "https:" ? "__Host-form-csrf" : "form-csrf";
-const text = (value: unknown) => typeof value === "string" ? value : "";
 const routeParam = (req: Request, key = "id") => text(req.params[key]);
-const dateLabel = (date: string | null) => date ? date.split("-").reverse().join(".") : "Ohne Termin";
 const today = () => new Date().toISOString().slice(0, 10);
-const emailAddress = (value: unknown) => text(value).trim().toLowerCase();
-const emailValid = (email: string) => email.length <= 254 &&
-  /^[a-z0-9][a-z0-9._%+'-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email);
-
-function taskStatus(value: unknown) {
-  return value === "ALL" || value === "DONE" ? value : "OPEN";
-}
-
-function listLink(path: string, status: string, assignee: string, room?: RoomId) {
-  const query = new URLSearchParams();
-  if (status !== "OPEN") query.set("status", status);
-  if (assignee) query.set("assignee", assignee);
-  if (room) query.set("room", room);
-  return query.size ? `${path}?${query}` : path;
-}
 
 function page(res: Response, view: string, title: string, data: object = {}) {
   res.render("layout", { view, title, dateLabel, rooms, findRoom, ...data });
@@ -40,46 +27,6 @@ function signedIn(res: Response): User {
   const user = res.locals.user as User | undefined;
   if (!user) throw new domain.Problem(401, "Bitte melde dich zuerst an.");
   return user;
-}
-
-function pickNext(value: unknown) {
-  const candidate = text(value);
-  return /^\/invitations\/[\w-]{43}\/accept$/.test(candidate) ? candidate : "/";
-}
-
-function requiredText(value: unknown, label: string, max: number) {
-  const input = text(value).trim();
-  if (!input || input.length > max) throw new domain.Problem(400, `${label}: 1 bis ${max} Zeichen erforderlich.`);
-  return input;
-}
-
-function taskForm(body: Record<string, unknown> = {}, fallbackRoom: RoomId = defaultRoom) {
-  return {
-    title: text(body.title), description: text(body.description), due_date: text(body.due_date),
-    effort_minutes: text(body.effort_minutes), exertion: text(body.exertion) || "1",
-    urgent: body.urgent === "on", important: body.important === "on",
-    room: body.room === undefined ? fallbackRoom : text(body.room),
-  };
-}
-
-function taskInput(form: ReturnType<typeof taskForm>): domain.TaskInput {
-  const title = requiredText(form.title, "Titel", 150);
-  const minutes = Number(form.effort_minutes);
-  const exertion = Number(form.exertion);
-  if (!/^\d+$/.test(form.effort_minutes) || !Number.isInteger(minutes) || minutes < 1 || minutes > 2_147_483_647) {
-    throw new domain.Problem(400, "Gib den Aufwand als positive ganze Minutenzahl an.");
-  }
-  if (!/^[1-5]$/.test(form.exertion)) throw new domain.Problem(400, "Wähle eine Anstrengung von 1 bis 5.");
-  if (form.description.length > 2000) throw new domain.Problem(400, "Die Beschreibung darf höchstens 2000 Zeichen lang sein.");
-  const due = form.due_date;
-  if (due && (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(due) ||
-      !Number.isFinite(Date.parse(due)) || new Date(due).toISOString().slice(0, 10) !== due)) {
-    throw new domain.Problem(400, "Gib ein gültiges Fälligkeitsdatum an.");
-  }
-  const room = findRoom(form.room);
-  if (!room) throw new domain.Problem(400, "Wähle einen gültigen Raum.");
-  return { title, description: form.description.trim(), dueDate: due || null, minutes, exertion, room: room.id,
-    urgent: form.urgent, important: form.important };
 }
 
 function authPage(res: Response, mode: string, data: object = {}) {
@@ -97,6 +44,7 @@ function forwardCookies(response: globalThis.Response, res: Response) {
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  if (config.baseUrl.protocol === "https:") app.set("trust proxy", 1);
   app.set("views", views);
   app.set("view engine", "ejs");
   app.use((_req, res, next) => {
@@ -270,13 +218,17 @@ export function createApp() {
     const selected = text(req.query.assignee);
     const assignee = selected === "*" || people.some(person => person.id === selected) ? selected : "";
     const room = findRoom(req.query.room);
-    const all = await domain.listTasks(house.id, "ALL", personal ? user.id : assignee, user.id);
-    const openCounts = new Map(rooms.map(item => [item.id, 0]));
-    for (const task of all) {
-      if (task.status === "OPEN") openCounts.set(task.room, (openCounts.get(task.room) ?? 0) + 1);
+    const filterAssignee = personal ? user.id : assignee;
+    const listed = await domain.listTasks(house.id, status, filterAssignee, user.id);
+    const openCounts = status === "DONE"
+      ? await domain.openRoomCounts(house.id, filterAssignee, user.id)
+      : new Map<RoomId, number>(rooms.map(item => [item.id, 0]));
+    if (status !== "DONE") {
+      for (const task of listed) {
+        if (task.status === "OPEN") openCounts.set(task.room, (openCounts.get(task.room) ?? 0) + 1);
+      }
     }
-    const tasks = sortTasks(all.filter(task =>
-      (status === "ALL" || task.status === status) && (!room || task.room === room.id)), today());
+    const tasks = sortTasks(listed.filter(task => !room || task.room === room.id), today());
     const listPath = personal ? "/me/tasks" : `/households/${house.id}/tasks`;
     const roomLink = (roomId?: RoomId) => listLink(listPath, status, assignee, roomId);
     page(res, "tasks", personal ? "Meine Aufgaben" : "Unsere Räume", {

@@ -86,3 +86,4 @@ Diese Vorschläge haben wir verworfen. Sie waren teilweise übertrieben und stan
 | Erstelle fünf klickbare HTML-Layouts. | Agenda, Board, Fokus, Tabelle und Räume als eigenständige Prototypen erstellt. |
 | Übernimm das Layout „Räume“ für die gesamte App. | Raumansicht, Filter und Formularauswahl eingebaut. Bestehende Aufgaben blieben unter „Flur & Sonstiges“. |
 | Lege Aufgaben für die anderen Räume an. | Lokal je sechs Testaufgaben für Küche, Bad und Wohnzimmer angelegt. |
+| Erstelle Teststrategie, Tests und Code-Review für Phase 4. | 10 Unit- und 4 Integrationstests ergänzt, Review dokumentiert und 4 Befunde behoben. Fehlerhafte AI-Vorschläge verworfen. |
